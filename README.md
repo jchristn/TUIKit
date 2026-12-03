@@ -537,7 +537,7 @@ A complete, runnable demo lives in [`src/TUIKit.Example`](src/TUIKit.Example) - 
 
 5. **Scroll with `PageUp` / `PageDown`.** Scrolling up detaches the transcript from the live tail - the footer shows `detached N new` - and returning to the bottom re-attaches it. The mouse wheel scrolls whichever pane is under the cursor.
 
-6. **Open the command palette with `Ctrl+P`.** A list widget in a modal; choose an action with the arrow keys and `Enter`. `Ctrl+G` opens a settings form with a radio group, a checkbox, and a text field, with `Tab` moving focus between them. `Ctrl+L` raises a confirmation dialog ("the agent wants to run `rm -rf build/`") whose result drives a toast.
+6. **Open the command palette with `Ctrl+P`.** A list widget in a modal; choose an action with the arrow keys and `Enter`. **Set tab title** names the terminal tab with `SetTerminalTitle` (a blank answer restores the original). `Ctrl+G` opens a settings form with a radio group, a checkbox, and a text field, with `Tab` moving focus between them. `Ctrl+L` raises a confirmation dialog ("the agent wants to run `rm -rf build/`") whose result drives a toast.
 
 7. **Cycle the theme with `Ctrl+K Ctrl+T`** (a two-key chord) and toggle the debug overlay with `Ctrl+D` to see every region's outline and the frame timing. High-contrast mode switches borders to ASCII.
 
@@ -632,6 +632,30 @@ widget (transcript pane, text editor, sidebar, list) with no per-widget code and
 it with `ClearTextSelection()`. The layer is inert while mouse capture is off - so the F12 pattern
 below hands the mouse back to the terminal for its own native selection - and while a modal is
 active; a resize or scroll drops the selection.
+
+### Terminal tab title
+
+Since 1.14, `TuiApplication.SetTerminalTitle(string?)` names the terminal tab or window while the app
+runs, and TUIKit puts the user's original title back on every way out: `Stop`, `Dispose`, Ctrl+C,
+process exit, and while `SuspendAsync` hands the terminal to another program (the title returns on
+resume). Pass null or a blank string to restore the original title yourself.
+
+```csharp
+app.SetTerminalTitle("mux - refactor auth");   // first call saves the original title, then sets this one
+app.SetTerminalTitle(null);                    // restore the original title now
+```
+
+The first title saves the original on the xterm title stack (`CSI 22;0 t`) and every title is written
+with OSC 0; the restore pops the stack (`CSI 23;0 t`). Titles are cleaned with `Ansi.SanitizeTitle`:
+control characters (including ESC, BEL, newlines, DEL, and C1 codes) are removed and the length is capped
+at 256 characters, so a title can never inject an escape sequence. A title set before `Start` is applied
+by `Start`; non-interactive backends never receive title sequences; and an app that never calls the API
+writes exactly the same bytes as before. `TerminalTitle` returns the current title, and both members are
+safe to call from any thread.
+
+Terminals without a title stack ignore the save and restore, so there the last title stays after the
+app exits. Inside tmux, OSC 0 sets the **pane** title; the outer terminal tab only follows it with
+`set -g set-titles on` in your tmux configuration.
 
 ## Observability
 

@@ -7,7 +7,6 @@ namespace TUIKit.Terminal
     using System.Runtime.InteropServices;
     using System.Text;
     using System.Threading;
-    using TUIKit.Compatibility;
 
     /// <summary>
     /// An <see cref="ITerminalBackend"/> backed by the real process console. On Windows it enables
@@ -44,6 +43,7 @@ namespace TUIKit.Terminal
         private byte[]? _SavedTermios;
         private EventHandler? _ProcessExitHandler;
         private int _ExitHandled;
+        private volatile Func<bool>? _TitleRestoreClaim;
         private bool _Disposed;
 
         /// <inheritdoc/>
@@ -106,7 +106,6 @@ namespace TUIKit.Terminal
         }
 
         /// <inheritdoc/>
-        /// <exception cref="System.IO.IOException">A previous Windows input reader did not stop within the shutdown timeout, or prior POSIX terminal settings could not be restored.</exception>
         public void Start()
         {
             lock (_Lifecycle)
@@ -118,11 +117,11 @@ namespace TUIKit.Terminal
             if (_Running)
                 return;
 
-            if (_ReaderThread != null)
-                JoinReader(); // A previous Stop timed out; do not start two readers.
+            // A reader that outlived a previous Stop resumes once _Running is set; never start a second one.
+            bool reuseReader = _ReaderThread != null && !JoinReader();
 
             if (_SavedTermios != null)
-                RestoreSession(); // Finish a failed restore before saving another raw-mode snapshot.
+                RestoreSession(); // Retry a failed restore before saving another raw-mode snapshot.
 
             _Running = true;
 
@@ -157,8 +156,14 @@ namespace TUIKit.Terminal
             // into an abrupt process kill) that bypasses Stop does not leave the terminal in raw mode
             // with the cursor hidden and mouse reporting on. Installed on every interactive platform.
             Interlocked.Exchange(ref _ExitHandled, 0);
-            _ProcessExitHandler = OnProcessExit;
-            AppDomain.CurrentDomain.ProcessExit += _ProcessExitHandler;
+            if (_ProcessExitHandler == null)
+            {
+                _ProcessExitHandler = OnProcessExit;
+                AppDomain.CurrentDomain.ProcessExit += _ProcessExitHandler;
+            }
+
+            if (reuseReader)
+                return;
 
             _ReaderThread = new Thread(ReaderLoop)
             {
@@ -171,7 +176,8 @@ namespace TUIKit.Terminal
         /// <inheritdoc/>
         public void Write(string data)
         {
-            RuntimeCompat.ThrowIfNull(data, nameof(data));
+            if (data == null)
+                throw new ArgumentNullException(nameof(data));
 
             lock (_WriteSync)
                 _WriteBuffer.Append(data);
@@ -208,7 +214,8 @@ namespace TUIKit.Terminal
         /// <inheritdoc/>
         public int ReadInput(byte[] buffer, int offset, int count)
         {
-            RuntimeCompat.ThrowIfNull(buffer, nameof(buffer));
+            if (buffer == null)
+                throw new ArgumentNullException(nameof(buffer));
             if (offset < 0 || offset > buffer.Length)
                 throw new ArgumentOutOfRangeException(nameof(offset));
             if (count < 0 || offset + count > buffer.Length)
@@ -225,7 +232,6 @@ namespace TUIKit.Terminal
         }
 
         /// <inheritdoc/>
-        /// <exception cref="System.IO.IOException">The Windows input reader did not stop within the shutdown timeout, or POSIX terminal settings could not be restored.</exception>
         public void Stop()
         {
             lock (_Lifecycle)
@@ -253,10 +259,12 @@ namespace TUIKit.Terminal
             }
         }
 
-        private void JoinReader()
+        // Waits for the input reader to exit. Returns false when a Windows reader is still blocked after
+        // one second; the thread is kept so a later Start resumes it instead of starting a second reader.
+        private bool JoinReader()
         {
             if (_ReaderThread == null)
-                return;
+                return true;
 
             if (_IsWindows)
             {
@@ -265,7 +273,7 @@ namespace TUIKit.Terminal
                 for (int attempt = 0; !_ReaderThread.Join(25); attempt++)
                 {
                     if (attempt >= 39)
-                        throw new IOException("The console input reader did not stop within one second.");
+                        return false;
 
                     SafeFileHandle? handle = _WindowsReaderHandle;
                     if (handle != null && !handle.IsInvalid)
@@ -279,11 +287,11 @@ namespace TUIKit.Terminal
                 _ReaderThread.Join(); // POSIX reads already poll with a timeout.
             }
             _ReaderThread = null;
+            return true;
         }
 
         private void RestoreSession()
         {
-
             try
             {
                 Flush();
@@ -303,9 +311,10 @@ namespace TUIKit.Terminal
                 }
                 else
                 {
-                    int error = PosixTerminal.RestoreMode(_SavedTermios);
-                    if (error != 0)
-                        throw new IOException($"Could not restore standard input terminal settings (errno {error}).");
+                    // On failure keep the saved settings and the process-exit net, so the next Start,
+                    // Stop, or process exit retries the restore.
+                    if (PosixTerminal.RestoreMode(_SavedTermios) != 0)
+                        return;
                     _SavedTermios = null;
                 }
 
@@ -358,6 +367,14 @@ namespace TUIKit.Terminal
             _RestoredWindowsMode = true;
         }
 
+        // Set by TuiApplication while it has a title saved on the terminal's title stack. Returns true at most
+        // once, for whichever exit path restores the title first, so the stack is popped exactly once.
+        internal Func<bool>? TitleRestoreClaim
+        {
+            get { return _TitleRestoreClaim; }
+            set { _TitleRestoreClaim = value; }
+        }
+
         private void OnProcessExit(object? sender, EventArgs e)
         {
             if (Interlocked.Exchange(ref _ExitHandled, 1) != 0)
@@ -369,9 +386,12 @@ namespace TUIKit.Terminal
             // escapes go out while the output path is still in its running configuration.
             try
             {
+                Func<bool>? claim = _TitleRestoreClaim;
+                string restoreTitle = claim != null && claim() ? Ansi.RestoreTitle : string.Empty;
                 byte[] reset = Encoding.UTF8.GetBytes(
                     Ansi.DisableMouse + Ansi.DisableFocusReporting + Ansi.DisableBracketedPaste
-                    + Ansi.EndSynchronizedUpdate + Ansi.ShowCursor + Ansi.ExitAltScreen + Ansi.ResetAttributes);
+                    + Ansi.EndSynchronizedUpdate + Ansi.ShowCursor + Ansi.ExitAltScreen + Ansi.ResetAttributes
+                    + restoreTitle);
                 WriteReset(reset);
             }
             catch (IOException)
@@ -442,7 +462,6 @@ namespace TUIKit.Terminal
         }
 
         /// <inheritdoc/>
-        /// <exception cref="System.IO.IOException">The Windows input reader did not stop within the shutdown timeout, or POSIX terminal settings could not be restored.</exception>
         public void Dispose()
         {
             if (_Disposed)

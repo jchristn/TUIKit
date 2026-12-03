@@ -4,18 +4,11 @@ namespace TUIKit.Content
     using System.Collections.Generic;
     using System.Threading;
     using TUIKit;
-    using TUIKit.Compatibility;
 
     internal sealed class PaneLine
     {
         private StyledText _Content;
         private Func<StyledText>? _PendingContent;
-
-        internal void DeferContent(Func<StyledText> render)
-        {
-            Content = StyledText.Empty;
-            _PendingContent = render;
-        }
         private int _CachedWidth = -1;
         private IReadOnlyList<StyledText>? _CachedRows;
         private string? _MarkdownSource;
@@ -61,13 +54,17 @@ namespace TUIKit.Content
             _Content = content;
         }
 
+        // Shows nothing until the line is read, then renders it once; a later set or markdown replaces it.
+        internal void DeferContent(Func<StyledText> render)
+        {
+            Content = StyledText.Empty;
+            _PendingContent = render;
+        }
+
         internal void SetMarkdown(string source, MarkdownRenderOptions options)
         {
-            RuntimeCompat.ThrowIfNull(source, nameof(source));
-            RuntimeCompat.ThrowIfNull(options, nameof(options));
-
-            _MarkdownSource = source;
-            _MarkdownOptions = options;
+            _MarkdownSource = source ?? throw new ArgumentNullException(nameof(source));
+            _MarkdownOptions = options ?? throw new ArgumentNullException(nameof(options));
             _PendingContent = null;
             _Content = StyledText.Empty;
             _CachedRows = null;

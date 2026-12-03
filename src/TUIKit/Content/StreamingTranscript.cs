@@ -4,7 +4,6 @@ namespace TUIKit.Content
     using System.Collections.Generic;
     using System.Text;
     using TUIKit;
-    using TUIKit.Compatibility;
 
     /// <summary>
     /// Projects a stream of text and keyed status lines onto a scrollback <see cref="Pane"/>. Streaming
@@ -45,8 +44,7 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="pane"/> is null.</exception>
         public StreamingTranscript(Pane pane)
         {
-            RuntimeCompat.ThrowIfNull(pane, nameof(pane));
-            _Pane = pane;
+            _Pane = pane ?? throw new ArgumentNullException(nameof(pane));
         }
 
         /// <summary>
@@ -79,7 +77,8 @@ namespace TUIKit.Content
             get { lock (_Sync) { return _Styles; } }
             set
             {
-                RuntimeCompat.ThrowIfNull(value, nameof(value));
+                if (value == null)
+                    throw new ArgumentNullException(nameof(value));
 
                 lock (_Sync) { _Styles = value; }
             }
@@ -95,20 +94,23 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
         public void AppendText(string text)
         {
-            RuntimeCompat.ThrowIfNull(text, nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
 
             lock (_Sync)
             {
                 if (_RenderOptions != null && _BlockOptions == null)
                     _BlockOptions = _RenderOptions;
 
+                // The block keeps all of its text even in line mode, so switching RenderOptions or
+                // RenderWhileStreaming mid-block still renders everything received.
+                _Block.Append(text);
                 if (_BlockOptions == null && _RenderWhileStreaming)
                 {
                     StreamLines(text);
                     return;
                 }
 
-                _Block.Append(text);
                 if (_RenderWhileStreaming)
                 {
                     if (!_HeldPipeRow || text.IndexOf('\n') >= 0)
@@ -177,6 +179,9 @@ namespace TUIKit.Content
 
                 string markdown = _Block.ToString();
                 _Block.Clear();
+                _Partial = new StringBuilder();
+                _HasLineInput = false;
+                _CanDefer = false;
 
                 if (markdown.Length == 0)
                 {
@@ -208,7 +213,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="key"/> is null.</exception>
         public PaneLineHandle Track(string key)
         {
-            RuntimeCompat.ThrowIfNull(key, nameof(key));
+            if (key == null)
+                throw new ArgumentNullException(nameof(key));
 
             lock (_Sync)
             {
@@ -231,8 +237,10 @@ namespace TUIKit.Content
         /// <exception cref="KeyNotFoundException">Thrown when <paramref name="key"/> was never tracked.</exception>
         public bool Update(string key, string content)
         {
-            RuntimeCompat.ThrowIfNull(key, nameof(key));
-            RuntimeCompat.ThrowIfNull(content, nameof(content));
+            if (key == null)
+                throw new ArgumentNullException(nameof(key));
+            if (content == null)
+                throw new ArgumentNullException(nameof(content));
 
             lock (_Sync)
             {
@@ -253,8 +261,10 @@ namespace TUIKit.Content
         /// <exception cref="KeyNotFoundException">Thrown when <paramref name="key"/> was never tracked.</exception>
         public bool Update(string key, StyledText content)
         {
-            RuntimeCompat.ThrowIfNull(key, nameof(key));
-            RuntimeCompat.ThrowIfNull(content, nameof(content));
+            if (key == null)
+                throw new ArgumentNullException(nameof(key));
+            if (content == null)
+                throw new ArgumentNullException(nameof(content));
 
             lock (_Sync)
             {
@@ -378,6 +388,9 @@ namespace TUIKit.Content
             _BlockOptions = null;
             _InCodeBlock = false;
             _HeldPipeRow = false;
+            _Partial = new StringBuilder();
+            _HasLineInput = false;
+            _CanDefer = false;
             _Emitted = 0;
         }
 

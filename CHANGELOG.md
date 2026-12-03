@@ -7,6 +7,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-02
+
+Terminal tab titles, plus a batch of reliability fixes contributed in
+[PR #2](https://github.com/jchristn/TUIKit/pull/2). Key decoding that existing applications rely on is unchanged.
+
+### Added
+- `TuiApplication.SetTerminalTitle(string?)` and `TerminalTitle`: name the terminal tab or window while the app runs.
+  The first title saves the original on the xterm title stack (`CSI 22;0 t`) and each title is written with OSC 0.
+  The original is restored (`CSI 23;0 t`) on `Stop`, `Dispose`, Ctrl+C, and process exit, exactly once, and while
+  `SuspendAsync` hands the terminal to another program; resume sets the title again. Null or blank restores the
+  original. A title set before `Start` is applied at `Start`, non-interactive backends get nothing, and an app that
+  never calls the API writes exactly the same bytes as before. Thread-safe. Under tmux the title is the pane title;
+  the outer tab follows only with `set -g set-titles on`.
+- `Ansi.SaveTitle`, `Ansi.RestoreTitle`, `Ansi.SetTitle(string)`, `Ansi.SanitizeTitle(string)`, and
+  `Ansi.MaxTitleLength` (256). Sanitizing removes C0, DEL, and C1 control characters (including ESC, BEL, newlines,
+  and the 8-bit string terminator) and caps the length without splitting a surrogate pair.
+- `StyledConsole.WriteRaw(string)`: writes trusted text verbatim, escape sequences included, for callers that build
+  their own sequences now that `Write(string)` filters control characters.
+- Example: **Set tab title** in the command palette (`Ctrl+P`).
+- 27 shared regression cases (`TerminalTitle`, `Hardening`).
+
+### Changed
+- `StyledConsole.Write(string)`, `WriteLine(string)`, and `AnsiText.Render` now remove control characters other than
+  tab, CR, and LF from display text, with or without color and hyperlinks, so text from a model, a file, or the
+  network cannot move the cursor, change terminal modes, or rewrite the screen. Use `StyledConsole.WriteRaw` for
+  trusted escape sequences.
+- `Command.Handler` checks `IsEnabled` when invoked, so a stale shortcut or menu entry cannot run a disabled command.
+  `CommandRegistry.ResolveSlash` skips disabled matches.
+- `DataTableLoader.LoadAsync` completes after the UI has applied the page or error, not when the update is queued.
+  Cancellation clears the loading state without clearing a newer load's state.
+- `TuiApplication.Post`: actions still queued when the loop exits or the session stops are discarded, and posts made
+  after that are discarded until the next `Start` or `RunAsync`. A `DataTableLoader` waiting on such a post is
+  released instead of hanging.
+- `NO_COLOR` (color depth None) now suppresses palette colors too, and 256-color palette entries map to the nearest
+  ANSI 16 color on 16-color terminals.
+- A kitty-protocol Escape (`CSI 27 u`, sent by kitty, WezTerm, Windows Terminal, and others when TUIKit enables the
+  disambiguate flag) now decodes as `KeyCode.Escape` instead of a character, so Escape closes modals there.
+
+### Fixed
+- Redirected (line-mode) pane output stopped once a pane's scrollback filled, and after `Clear()`. Lines are now
+  tracked by id. Binding a different widget to a region resets its cursor; rebinding the same pane does not reprint.
+- The renderer recorded a frame as shown before writing it, so a failed write left the screen out of step; a failed
+  flush now forces a full repaint on the next frame.
+- `ConsoleBackend` could not stop its POSIX input reader (a blocking `read`), so a reader left over from
+  `SuspendAsync` competed with the external program and the next session for input. Reads now poll, `Stop` joins the
+  reader, and on Windows a blocked console read is cancelled. If a Windows reader still will not stop, the next
+  `Start` reuses it rather than starting a second one. Restoring terminal settings retries after `EINTR`, and a failed
+  restore is retried on the next `Start`, `Stop`, or process exit. `Start` and `Stop` still never throw for these.
+- `SystemClipboard` read helpers could hang on a full stderr pipe; stdout and stderr are drained together under one
+  timeout, and a timed-out helper's process tree is killed. On Linux an I/O fault from `xclip` falls back to `xsel`.
+- `SelectModal` drew no options or highlight when rendered on a sub-view surface.
+- `ScrollView` routed a paste to its child even with `ForwardKeys` off.
+- `StreamingTranscript` re-scanned the whole block on every append; it now processes each chunk incrementally and
+  defers rendering a growing partial line until it is read. An incomplete Markdown table row is no longer re-rendered
+  on every append.
+- A full pane evicted lines by shifting its entire history; eviction is now constant time.
+- The renderer reuses its surface, diff builder, and hyperlink map across frames, and `FrameTimer` allocates its
+  callback list only when a callback is due.
+- File-system telemetry recorded exception messages that could contain paths or user names; it now records the error
+  type and a fixed message.
+- Example: settings and command-palette results are applied on the UI loop instead of a background continuation.
+
+### Notes
+- Key decoding for Alt+Enter, Alt+Backspace, Alt+control keys, and CSI-u Enter, Tab, and Backspace is unchanged from
+  1.13: they still arrive as `KeyCode.Character` with rune 13, 127, the control code, or 9. Applications that depend
+  on that decoding keep working, and the `Hardening` suite guards it.
+
+## [1.13.1] - 2026-11-18
+
+### Changed
+- Packaging: Source Link builds set `ContinuousIntegrationBuild` on CI.
+
 ## [1.13.0] - 2026-11-11
 
 Every new setting defaults to the 1.12.0 behavior: with `CellGap` 0, `RowGap` 0, and no `Palette`, `HeatMap` and

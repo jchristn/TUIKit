@@ -3,7 +3,6 @@ namespace TUIKit.Widgets
     using System;
     using System.Threading;
     using System.Threading.Tasks;
-    using TUIKit.Compatibility;
     using TUIKit.Hosting;
 
     /// <summary>
@@ -49,11 +48,7 @@ namespace TUIKit.Widgets
         public Func<Exception, string> ErrorText
         {
             get { return _ErrorText; }
-            set
-            {
-                RuntimeCompat.ThrowIfNull(value, nameof(value));
-                _ErrorText = value;
-            }
+            set { _ErrorText = value ?? throw new ArgumentNullException(nameof(value)); }
         }
 
         /// <summary>
@@ -79,13 +74,9 @@ namespace TUIKit.Widgets
         /// <exception cref="InvalidOperationException">Thrown when the table is not in <see cref="DataTablePagingMode.Remote"/> mode.</exception>
         public DataTableLoader(DataTable<T> table, Func<DataTablePageRequest, CancellationToken, Task<DataTablePage<T>>> load, Action<Action> post)
         {
-            RuntimeCompat.ThrowIfNull(table, nameof(table));
-            RuntimeCompat.ThrowIfNull(load, nameof(load));
-            RuntimeCompat.ThrowIfNull(post, nameof(post));
-
-            _Table = table;
-            _Load = load;
-            _Post = post;
+            _Table = table ?? throw new ArgumentNullException(nameof(table));
+            _Load = load ?? throw new ArgumentNullException(nameof(load));
+            _Post = post ?? throw new ArgumentNullException(nameof(post));
             if (table.PagingMode != DataTablePagingMode.Remote)
                 throw new InvalidOperationException("DataTableLoader requires a table in PagingMode Remote; this table is in " + table.PagingMode + " mode.");
 

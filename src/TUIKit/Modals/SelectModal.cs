@@ -3,7 +3,6 @@ namespace TUIKit.Modals
     using System;
     using System.Collections.Generic;
     using TUIKit;
-    using TUIKit.Compatibility;
     using TUIKit.Input;
     using TUIKit.Layout;
     using TUIKit.Widgets;
@@ -27,9 +26,9 @@ namespace TUIKit.Modals
         /// <exception cref="ArgumentException">Thrown when <paramref name="options"/> is empty.</exception>
         public SelectModal(string title, IReadOnlyList<string> options)
         {
-            RuntimeCompat.ThrowIfNull(title, nameof(title));
-            RuntimeCompat.ThrowIfNull(options, nameof(options));
-            _Title = title;
+            _Title = title ?? throw new ArgumentNullException(nameof(title));
+            if (options == null)
+                throw new ArgumentNullException(nameof(options));
             if (options.Count == 0)
                 throw new ArgumentException("At least one option is required.", nameof(options));
 
@@ -62,7 +61,8 @@ namespace TUIKit.Modals
         /// <inheritdoc/>
         public override void Render(ISurface surface)
         {
-            RuntimeCompat.ThrowIfNull(surface, nameof(surface));
+            if (surface == null)
+                throw new ArgumentNullException(nameof(surface));
 
             Padding pad = ContentPadding;
             int innerWidth = Math.Min(46, surface.Size.Width - 2 - pad.Horizontal);

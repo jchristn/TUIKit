@@ -4,7 +4,6 @@ namespace TUIKit.Content
     using System.Collections.Generic;
     using System.Threading;
     using TUIKit;
-    using TUIKit.Compatibility;
     using TUIKit.Input;
     using TUIKit.Theming;
     using TUIKit.Widgets;
@@ -27,7 +26,6 @@ namespace TUIKit.Content
         private readonly string _Id;
         private readonly object _Sync = new object();
         private readonly LineHistory _Lines = new LineHistory();
-
         private StyledText _Current = StyledText.Empty;
         private long _NextId = 1;
         private int _Capacity = 5000;
@@ -152,7 +150,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
         public void Write(string text)
         {
-            RuntimeCompat.ThrowIfNull(text, nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
 
             Write(Text.From(text));
         }
@@ -164,7 +163,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
         public void Write(StyledText text)
         {
-            RuntimeCompat.ThrowIfNull(text, nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
 
             lock (_Sync)
             {
@@ -190,7 +190,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
         public PaneLineHandle WriteLine(string text)
         {
-            RuntimeCompat.ThrowIfNull(text, nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
 
             return WriteLine(Text.From(text));
         }
@@ -203,7 +204,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
         public PaneLineHandle WriteLine(StyledText text)
         {
-            RuntimeCompat.ThrowIfNull(text, nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
 
             lock (_Sync)
             {
@@ -312,7 +314,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="markup"/> is null.</exception>
         public PaneLineHandle WriteMarkup(string markup)
         {
-            RuntimeCompat.ThrowIfNull(markup, nameof(markup));
+            if (markup == null)
+                throw new ArgumentNullException(nameof(markup));
 
             return WriteLine(Markup.Parse(markup));
         }
@@ -343,8 +346,10 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="markdown"/> or <paramref name="options"/> is null.</exception>
         public PaneLineHandle WriteMarkdown(string markdown, MarkdownRenderOptions options)
         {
-            RuntimeCompat.ThrowIfNull(markdown, nameof(markdown));
-            RuntimeCompat.ThrowIfNull(options, nameof(options));
+            if (markdown == null)
+                throw new ArgumentNullException(nameof(markdown));
+            if (options == null)
+                throw new ArgumentNullException(nameof(options));
 
             MarkdownRenderOptions snapshot = options.Clone();
             lock (_Sync)
@@ -372,7 +377,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="mouse"/> is null.</exception>
         public bool HandleMouse(MouseEvent mouse)
         {
-            RuntimeCompat.ThrowIfNull(mouse, nameof(mouse));
+            if (mouse == null)
+                throw new ArgumentNullException(nameof(mouse));
 
             if (mouse.Kind == MouseEventKind.Press && mouse.Button == MouseButton.Left)
             {
@@ -425,7 +431,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="surface"/> is null.</exception>
         public void Render(ISurface surface, CellStyle background)
         {
-            RuntimeCompat.ThrowIfNull(surface, nameof(surface));
+            if (surface == null)
+                throw new ArgumentNullException(nameof(surface));
 
             lock (_Sync)
             {
@@ -664,7 +671,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="theme"/> is null.</exception>
         public void ApplyTheme(Theme theme)
         {
-            RuntimeCompat.ThrowIfNull(theme, nameof(theme));
+            if (theme == null)
+                throw new ArgumentNullException(nameof(theme));
 
             CellStyle style = theme.Resolve(Theme.SearchMatchRole, SearchHighlighter.DefaultStyle);
             lock (_Sync)

@@ -2,7 +2,6 @@ namespace TUIKit.Input
 {
     using System;
     using System.Collections.Generic;
-    using TUIKit.Compatibility;
     using TUIKit.Hosting;
     using TUIKit.Widgets;
 
@@ -33,7 +32,8 @@ namespace TUIKit.Input
         /// <exception cref="ArgumentException">Thrown when a command with the same id is already registered.</exception>
         public CommandRegistry Add(Command command)
         {
-            RuntimeCompat.ThrowIfNull(command, nameof(command));
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
 
             for (int i = 0; i < _Commands.Count; i++)
             {
@@ -52,7 +52,8 @@ namespace TUIKit.Input
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
         public void ApplyTo(TuiApplication app)
         {
-            RuntimeCompat.ThrowIfNull(app, nameof(app));
+            if (app == null)
+                throw new ArgumentNullException(nameof(app));
 
             for (int i = 0; i < _Commands.Count; i++)
             {
@@ -118,7 +119,8 @@ namespace TUIKit.Input
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="input"/> is null.</exception>
         public Command? ResolveSlash(string input)
         {
-            RuntimeCompat.ThrowIfNull(input, nameof(input));
+            if (input == null)
+                throw new ArgumentNullException(nameof(input));
 
             string trimmed = input.Trim();
             if (trimmed.StartsWith("/", StringComparison.Ordinal))

@@ -39,8 +39,7 @@ namespace TUIKit.Example
 
         internal HarnessApp(TuiApplication app)
         {
-            ArgumentNullException.ThrowIfNull(app);
-            _App = app;
+            _App = app ?? throw new ArgumentNullException(nameof(app));
             _State = new HarnessState(app.Notifications, () => app.NowMilliseconds);
             _Agent = new SimulatedAgent(_Transcript, _Tools, _State);
 
@@ -229,7 +228,7 @@ namespace TUIKit.Example
 
         private void OpenPalette()
         {
-            ChoiceModal palette = new ChoiceModal("Command Palette", new List<string> { "Help", "Settings", "Edit tags", "Select files", "Cycle theme", "Toggle debug", "Quit" });
+            ChoiceModal palette = new ChoiceModal("Command Palette", new List<string> { "Help", "Settings", "Edit tags", "Select files", "Cycle theme", "Toggle debug", "Set tab title", "Quit" });
             _App.Modals.Push(palette);
             palette.Completion.ContinueWith(task => _App.Post(() =>
             {
@@ -255,12 +254,34 @@ namespace TUIKit.Example
                         _ShowDebug = !_ShowDebug;
                         break;
                     case 6:
+                        OpenTitlePrompt();
+                        break;
+                    case 7:
                         _App.RequestStop();
                         break;
                     default:
                         break;
                 }
             }), System.Threading.Tasks.TaskScheduler.Default);
+        }
+
+        // Demonstrates SetTerminalTitle: names the terminal tab, and a blank answer restores the original title.
+        private void OpenTitlePrompt()
+        {
+            _App.PromptAsync("Terminal tab title (blank restores the original)", _App.TerminalTitle ?? string.Empty)
+                .ContinueWith(task => _App.Post(() =>
+                {
+                    string? title = task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? task.Result : null;
+                    if (title == null)
+                        return;
+
+                    _App.SetTerminalTitle(title);
+                    _App.Notifications.Add(
+                        _App.TerminalTitle == null ? "Terminal title restored" : "Terminal title set to \"" + _App.TerminalTitle + "\"",
+                        NotificationSeverity.Info,
+                        _App.NowMilliseconds,
+                        2000);
+                }), System.Threading.Tasks.TaskScheduler.Default);
         }
 
         private void OpenSettings()

@@ -3,7 +3,6 @@ namespace TUIKit.Terminal
     using System;
     using System.Text;
     using TUIKit;
-    using TUIKit.Compatibility;
 
     /// <summary>
     /// Renders <see cref="StyledText"/> to a flowing string of SGR escape sequences and text, with a
@@ -55,7 +54,8 @@ namespace TUIKit.Terminal
         /// <exception cref="ArgumentNullException">The text is null.</exception>
         public static string Render(StyledText text, TerminalColorDepth depth, bool hyperlinks)
         {
-            RuntimeCompat.ThrowIfNull(text, nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
 
             if (depth == TerminalColorDepth.None && !hyperlinks)
                 return DisplayText(text.ToPlainString());
@@ -111,7 +111,8 @@ namespace TUIKit.Terminal
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="markup"/> is null.</exception>
         public static string Render(string markup, TerminalColorDepth depth)
         {
-            RuntimeCompat.ThrowIfNull(markup, nameof(markup));
+            if (markup == null)
+                throw new ArgumentNullException(nameof(markup));
 
             return Render(Markup.Parse(markup), depth);
         }

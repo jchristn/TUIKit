@@ -28,7 +28,8 @@ namespace TUIKit.Content
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
         public static string BuildWriteSequence(string text)
         {
-            RuntimeCompat.ThrowIfNull(text, nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
 
             return ClipboardWriter.BuildSequence(text);
         }
@@ -156,14 +157,20 @@ namespace TUIKit.Content
                     return true;
                 }
             }
-            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException ||
-                (ex is AggregateException drains && drains.InnerException != null &&
-                 drains.InnerExceptions.All(error => error is IOException or ObjectDisposedException)))
+            catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException || ex is IOException || IsDrainFault(ex))
             {
                 errorType = TuiKitInstruments.ErrorType(ex);
                 TuiKitInstruments.RecordError(TuiKitTelemetryNames.ComponentIntegration, ex);
                 return false;
             }
+        }
+
+        // A clipboard helper's output drain failed because the stream faulted or was closed.
+        private static bool IsDrainFault(Exception ex)
+        {
+            return ex is AggregateException drains
+                && drains.InnerExceptions.Count > 0
+                && drains.InnerExceptions.All(error => error is IOException || error is ObjectDisposedException);
         }
     }
 }

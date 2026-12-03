@@ -1,20 +1,11 @@
 namespace TUIKit.Compatibility
 {
-    using System;
     using System.Diagnostics;
 
+    // Bridges APIs that differ between netstandard2.0 and the modern targets.
     internal static class RuntimeCompat
     {
-        internal static void ThrowIfNull(object? value, string parameterName)
-        {
-#if NET8_0_OR_GREATER
-            ArgumentNullException.ThrowIfNull(value, parameterName);
-#else
-            if (value == null)
-                throw new ArgumentNullException(parameterName);
-#endif
-        }
-
+        // Kills the process and, where the runtime supports it, its descendants.
         internal static void KillProcessTree(Process process)
         {
 #if NET8_0_OR_GREATER

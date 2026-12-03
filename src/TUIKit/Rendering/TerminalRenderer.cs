@@ -4,7 +4,6 @@ namespace TUIKit.Rendering
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.Text;
-    using TUIKit.Compatibility;
     using TUIKit.Diagnostics;
     using TUIKit.Terminal;
 
@@ -97,8 +96,10 @@ namespace TUIKit.Rendering
         /// </exception>
         public bool Render(ITerminalBackend backend, Action<ISurface> draw)
         {
-            RuntimeCompat.ThrowIfNull(backend, nameof(backend));
-            RuntimeCompat.ThrowIfNull(draw, nameof(draw));
+            if (backend == null)
+                throw new ArgumentNullException(nameof(backend));
+            if (draw == null)
+                throw new ArgumentNullException(nameof(draw));
 
             long frameStart = TuiKitInstruments.Timestamp();
             Activity? frameSpan = TuiKitTelemetry.TraceFrames ? TuiKitInstruments.StartActivity(TuiKitTelemetryNames.SpanFrame) : null;

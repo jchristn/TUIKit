@@ -4,6 +4,17 @@
 
 This is the closing coverage pass required by `archive/TUIKIT_PLAN.md`. It enumerates the public surface by subsystem, records what is under test, and states — with justification — what is deliberately not covered by automated headless tests.
 
+## 1.14.0 additions
+
+The 1.14.0 work added terminal titles and folded in the fixes from PR #2, with positive and negative Touchstone cases run identically through the console, xUnit, and NUnit runners on net8.0 and net10.0: **1195 console cases** (1196 through the xUnit/NUnit wrappers), all green. The 1168 cases that existed at 1.13.1 pass unchanged. Two downstream applications were built and tested against the release candidate to confirm that key decoding they depend on is unchanged; `Hardening.KeyDecodingCompatibility` guards it. During development each new regression test was checked by reintroducing the bug it covers and confirming the case failed.
+
+| New/changed public surface | Test suite |
+|---|---|
+| `TuiApplication.SetTerminalTitle`, `TerminalTitle`; `Ansi.SaveTitle`, `RestoreTitle`, `SetTitle`, `SanitizeTitle`, `MaxTitleLength`: exact bytes, save once, null and blank restore, restore once on `Stop`, apply at `Start`, suspend and resume, non-interactive backends, sanitizing, surrogate pairs at the cap, concurrent callers, no bytes when unused | `TerminalTitle` |
+| Line-mode pane output after scrollback fills and after `Clear`, region rebinding, scrollback eviction, renderer repaint after a failed write, control-character filtering in `AnsiText` and `StyledConsole`, `StyledConsole.WriteRaw`, color depth None and 16-color palette mapping, `Command.Handler` and `ResolveSlash` enablement, `DataTableLoader` completion timing and release on stop, the `Post` queue lifecycle, `StreamingTranscript` chunking and mode switches, `SelectModal` on a sub-view, `ScrollView` paste routing, kitty-protocol Escape, unchanged decoding for Alt+Enter, Alt+Backspace, Alt+control, and CSI-u Enter, Tab, and Backspace | `Hardening`, `Hosting.LineModeRebind` |
+
+Not covered by headless tests: the real-console paths in `ConsoleBackend` (POSIX `poll`, Windows `CancelSynchronousIo`, `tcsetattr` retry, process-exit title restore) and the `xclip`/`xsel` fallback in `SystemClipboard`, which need a real terminal or clipboard tool. The POSIX reader and terminal restore were checked by hand on macOS under a pseudo-terminal.
+
 ## 1.13.0 additions
 
 The 1.13.0 work added heat map spacing and palettes, with positive and negative Touchstone cases run identically through the console, xUnit, and NUnit runners on net8.0 and net10.0: **1167 console cases** (1168 through the xUnit/NUnit wrappers), all green. The 1149 cases that existed at 1.12.0 pass unchanged. `HeatMapSpacing` includes a regression guard whose expected text and styles were captured from the 1.12.0 library; during development the full cell buffers (glyph, foreground, background, attributes) of three configurations were also diffed against a 1.12.0 build and matched, as did the `--calendar-once` output with and without color.

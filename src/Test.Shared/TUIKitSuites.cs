@@ -160,6 +160,8 @@ namespace Test.Shared
                     HeatMapInteractionSuite.Suite(),
                     CalendarHeatMapSuite.Suite(),
                     HeatMapSpacingSuite.Suite(),
+                    TerminalTitleSuite.Suite(),
+                    HardeningSuite.Suite(),
                     HeatMapPaletteSuite.Suite()
                 };
             }

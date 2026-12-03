@@ -541,6 +541,17 @@ controls tune that, all cross-platform (Windows, macOS, Linux):
   suspended (`app.IsSuspended`). Call it on the loop thread (from a command handler or via `Post`).
   This works identically on all three platforms, unlike a Ctrl+Z / SIGTSTP job-control suspend, which
   does not exist on Windows.
+- **Terminal tab title (`SetTerminalTitle`).** Name the tab or window while the app runs, for example
+  after the user renames a session:
+  ```csharp
+  app.SetTerminalTitle(session.Title);   // null or blank restores the user's original title
+  ```
+  The first title saves the original on the xterm title stack; TUIKit restores it on `Stop`, `Dispose`,
+  Ctrl+C, process exit, and during `SuspendAsync` (setting it again on resume). Control characters are
+  stripped and the title is capped at 256 characters (`Ansi.SanitizeTitle`). A title set before
+  `Start` is applied at `Start`; non-interactive backends get nothing; thread-safe. Terminals without a
+  title stack keep the last title after exit. Under tmux the sequence sets the pane title, and the outer
+  tab follows only with `set -g set-titles on`.
 
 ---
 

@@ -2,7 +2,6 @@ namespace TUIKit.Input
 {
     using System;
     using System.Collections.Generic;
-    using TUIKit.Compatibility;
 
     /// <summary>
     /// An immutable description of an application command: a stable id, a human title, a category for
@@ -33,7 +32,8 @@ namespace TUIKit.Input
             if (string.IsNullOrEmpty(title))
                 throw new ArgumentException("Command title must not be null or empty.", nameof(title));
 
-            RuntimeCompat.ThrowIfNull(handler, nameof(handler));
+            if (handler == null)
+                throw new ArgumentNullException(nameof(handler));
 
             Id = id;
             Title = title;

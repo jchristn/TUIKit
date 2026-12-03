@@ -3,7 +3,6 @@ namespace TUIKit
     using System;
     using System.Collections.Generic;
     using System.IO;
-    using TUIKit.Compatibility;
     using TUIKit.Rendering;
     using TUIKit.Terminal;
     using TUIKit.Widgets;
@@ -47,8 +46,7 @@ namespace TUIKit
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="output"/> is null.</exception>
         public StyledConsole(TextWriter output, TerminalColorDepth colorDepth)
         {
-            RuntimeCompat.ThrowIfNull(output, nameof(output));
-            _Output = output;
+            _Output = output ?? throw new ArgumentNullException(nameof(output));
             ColorDepth = colorDepth;
         }
 
@@ -99,7 +97,8 @@ namespace TUIKit
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
         public void Write(StyledText text)
         {
-            RuntimeCompat.ThrowIfNull(text, nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
 
             _Output.Write(AnsiText.Render(text, ColorDepth, EmitHyperlinks));
         }
@@ -124,7 +123,8 @@ namespace TUIKit
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="markup"/> is null.</exception>
         public void Markup(string markup)
         {
-            RuntimeCompat.ThrowIfNull(markup, nameof(markup));
+            if (markup == null)
+                throw new ArgumentNullException(nameof(markup));
 
             Write(TUIKit.Markup.Parse(markup));
         }
@@ -134,7 +134,8 @@ namespace TUIKit
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="markup"/> is null.</exception>
         public void MarkupLine(string markup)
         {
-            RuntimeCompat.ThrowIfNull(markup, nameof(markup));
+            if (markup == null)
+                throw new ArgumentNullException(nameof(markup));
 
             WriteLine(TUIKit.Markup.Parse(markup));
         }
@@ -144,9 +145,26 @@ namespace TUIKit
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
         public void Write(string text)
         {
-            RuntimeCompat.ThrowIfNull(text, nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
 
             _Output.Write(AnsiText.DisplayText(text));
+        }
+
+        /// <summary>
+        /// Writes text exactly as given, with no markup parsing and no control-character filtering, so escape
+        /// sequences the caller built (colors, OSC 8 links, OSC 52) reach the terminal unchanged. Use it only for
+        /// trusted text: untrusted text written this way can move the cursor, change terminal modes, or rewrite
+        /// the screen. Use <see cref="Write(string)"/> for anything else.
+        /// </summary>
+        /// <param name="text">The text, written verbatim. Must not be null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
+        public void WriteRaw(string text)
+        {
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
+
+            _Output.Write(text);
         }
 
         /// <summary>Writes text using the same control-character filtering as <see cref="Write(string)"/>, then appends a newline.</summary>
@@ -191,7 +209,8 @@ namespace TUIKit
 
         private IReadOnlyList<string> RenderWidget(IWidget widget, int? width)
         {
-            RuntimeCompat.ThrowIfNull(widget, nameof(widget));
+            if (widget == null)
+                throw new ArgumentNullException(nameof(widget));
             if (width.HasValue && width.Value < 1)
                 throw new ArgumentOutOfRangeException(nameof(width), width.Value, "Width must be at least 1.");
 

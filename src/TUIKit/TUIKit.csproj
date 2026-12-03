@@ -16,9 +16,9 @@
 
   <PropertyGroup>
     <PackageId>TUIKit</PackageId>
-    <Version>1.13.1</Version>
-    <AssemblyVersion>1.13.1.0</AssemblyVersion>
-    <FileVersion>1.13.1.0</FileVersion>
+    <Version>1.14.0</Version>
+    <AssemblyVersion>1.14.0.0</AssemblyVersion>
+    <FileVersion>1.14.0.0</FileVersion>
     <Title>TUIKit — concurrent terminal UI framework for .NET</Title>
     <Authors>Joel Christner</Authors>
     <Company>Joel Christner</Company>
@@ -33,7 +33,7 @@
     <RepositoryType>git</RepositoryType>
     <RepositoryBranch>main</RepositoryBranch>
     <PackageTags>tui;focus;accessibility;keyboard;opentelemetry;telemetry;metrics;tracing;terminal;console;ui;ansi;vt;tui-framework;widgets;layout;curses;ncurses;spectre;terminal-gui;charts;sixel;markdown;figlet;ascii-art;banner</PackageTags>
-    <PackageReleaseNotes>v1.13.0 - HeatMap and CalendarHeatMap gain CellGap and RowGap for spacing between cells and rows, and HeatMapPalette (Green, Blue, Purple, Heat, Grayscale presets or custom colors) with glyph or solid-tile coloring. Defaults leave existing output unchanged. Includes interactive example pages, a --heatmap-once snapshot, and shared regression tests. Full release history: https://github.com/jchristn/TUIKit/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>v1.14.0 - TuiApplication.SetTerminalTitle names the terminal tab and restores the original title on every exit path, including suspend. Display text now drops control characters (StyledConsole.WriteRaw writes trusted sequences verbatim). Fixes redirected output stopping when scrollback fills, renderer recovery after a failed write, POSIX input reader shutdown on suspend, clipboard helper hangs, NO_COLOR palette output, kitty-protocol Escape, and DataTableLoader completion timing. Full release history: https://github.com/jchristn/TUIKit/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

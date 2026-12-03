@@ -2,7 +2,6 @@ namespace TUIKit.Animation
 {
     using System;
     using System.Collections.Generic;
-    using TUIKit.Compatibility;
     using TUIKit.Reactive;
 
     /// <summary>
@@ -112,7 +111,8 @@ namespace TUIKit.Animation
         {
             if (intervalMs <= 0)
                 throw new ArgumentOutOfRangeException(nameof(intervalMs));
-            RuntimeCompat.ThrowIfNull(callback, nameof(callback));
+            if (callback == null)
+                throw new ArgumentNullException(nameof(callback));
 
             TimerEntry entry = new TimerEntry(intervalMs, repeat, callback);
             lock (_Lock)

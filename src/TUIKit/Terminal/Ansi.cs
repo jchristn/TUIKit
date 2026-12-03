@@ -3,7 +3,6 @@ namespace TUIKit.Terminal
     using System;
     using System.Globalization;
     using System.Text;
-    using TUIKit.Compatibility;
 
     /// <summary>
     /// Builds the ANSI/VT escape sequences TUIKit emits. Sequences are returned as strings so a
@@ -20,6 +19,89 @@ namespace TUIKit.Terminal
         /// The Control Sequence Introducer (ESC followed by '[').
         /// </summary>
         public const string Csi = "[";
+
+        /// <summary>
+        /// The maximum number of characters <see cref="SanitizeTitle"/> keeps in a terminal title: 256.
+        /// </summary>
+        public const int MaxTitleLength = 256;
+
+        /// <summary>
+        /// Gets the sequence that pushes the terminal's current window and icon title onto the xterm title
+        /// stack (<c>CSI 22;0 t</c>). Terminals without a title stack ignore it.
+        /// </summary>
+        public static string SaveTitle
+        {
+            get { return Csi + "22;0t"; }
+        }
+
+        /// <summary>
+        /// Gets the sequence that pops the title saved by <see cref="SaveTitle"/> back into the window and icon
+        /// title (<c>CSI 23;0 t</c>). Terminals without a title stack ignore it.
+        /// </summary>
+        public static string RestoreTitle
+        {
+            get { return Csi + "23;0t"; }
+        }
+
+        /// <summary>
+        /// Builds the OSC 0 sequence that sets the terminal's window and icon title. The title is cleaned with
+        /// <see cref="SanitizeTitle"/> first, so it can never carry an escape sequence of its own.
+        /// </summary>
+        /// <param name="title">The title. Must not be null. An empty title is allowed and clears the title.</param>
+        /// <returns>The escape sequence. Never null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="title"/> is null.</exception>
+        public static string SetTitle(string title)
+        {
+            if (title == null)
+                throw new ArgumentNullException(nameof(title));
+
+            return Esc + "]0;" + SanitizeTitle(title) + "\u0007";
+        }
+
+        /// <summary>
+        /// Makes text safe to use as a terminal title: removes every control character (C0 0x00-0x1F including
+        /// ESC, BEL, and newlines; DEL 0x7F; and C1 0x80-0x9F including the 8-bit string terminator 0x9C), then
+        /// shortens the result to <see cref="MaxTitleLength"/> characters without splitting a surrogate pair.
+        /// </summary>
+        /// <param name="title">The text. Must not be null.</param>
+        /// <returns>The cleaned title, possibly empty. Never null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="title"/> is null.</exception>
+        public static string SanitizeTitle(string title)
+        {
+            if (title == null)
+                throw new ArgumentNullException(nameof(title));
+
+            StringBuilder clean = new StringBuilder(Math.Min(title.Length, MaxTitleLength));
+            for (int i = 0; i < title.Length && clean.Length < MaxTitleLength; i++)
+            {
+                char c = title[i];
+                if (char.IsControl(c))
+                    continue;
+
+                if (char.IsHighSurrogate(c))
+                {
+                    // Keep a pair only when both halves fit; never emit half of one.
+                    if (i + 1 < title.Length && char.IsLowSurrogate(title[i + 1]) && clean.Length + 2 <= MaxTitleLength)
+                    {
+                        clean.Append(c).Append(title[i + 1]);
+                        i++;
+                    }
+                    else if (i + 1 < title.Length && char.IsLowSurrogate(title[i + 1]))
+                    {
+                        break;
+                    }
+
+                    continue;
+                }
+
+                if (char.IsLowSurrogate(c))
+                    continue; // An unpaired low surrogate.
+
+                clean.Append(c);
+            }
+
+            return clean.ToString();
+        }
 
         /// <summary>
         /// Gets the sequence that switches to the alternate screen buffer.
@@ -242,7 +324,8 @@ namespace TUIKit.Terminal
         /// <exception cref="ArgumentException">The URI or identifier is unsafe or unsupported.</exception>
         public static string OpenHyperlink(string? id, string uri)
         {
-            RuntimeCompat.ThrowIfNull(uri, nameof(uri));
+            if (uri == null)
+                throw new ArgumentNullException(nameof(uri));
             Uri? target = HyperlinkOutput.TryTarget(uri);
             if (target == null)
                 throw new ArgumentException("An absolute HTTP, HTTPS, file, or mailto URI is required.", nameof(uri));
